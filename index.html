@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kripto Long/Short Karar Motoru & Binom Analiz Terminali</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            terminal: {
+              bg: '#090d16',
+              card: '#111827',
+              panel: '#0f172a',
+              border: '#1e293b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(17, 24, 39, 0.94), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(51, 65, 85, 0.55);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+    }
+    .glow-long {
+      box-shadow: 0 0 32px -6px rgba(16, 185, 129, 0.32);
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+    .glow-short {
+      box-shadow: 0 0 32px -6px rgba(244, 63, 94, 0.32);
+      border-color: rgba(244, 63, 94, 0.55);
+    }
+    .glow-neutral {
+      box-shadow: 0 0 32px -6px rgba(245, 158, 11, 0.25);
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Üst Başlık / Navigasyon Barı -->
+  <header class="border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M17 7h4v4" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">QuantPulse <span class="text-emerald-400">AI</span></h1>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">v2.4</span>
+          </div>
+          <p class="text-xs text-slate-400">Anlık Teknik İndikatör & Binom Ağacı Long/Short Karar Motoru</p>
+        </div>
+      </div>
+
+      <!-- Veri Kaynağı ve Canlı Akış Durumu -->
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <div id="dataSourceBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-xs font-medium text-slate-300">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="dataSourceText">Veri Yükleniyor...</span>
+        </div>
+
+        <button id="liveToggleBtn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span id="liveToggleLabel">Canlı Akış: AÇIK</span>
+        </button>
+
+        <button id="refreshBtn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer">
+          <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Yenile</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Ana İçerik Alanı -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Bildirim / Mesaj Kutusu (alert() yerine kullanılır) -->
+    <div id="toastBanner" class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border flex items-center justify-between gap-3 transition-all">
+      <span id="toastMessage"></span>
+      <button type="button" onclick="document.getElementById('toastBanner').classList.add('hidden')" class="text-slate-400 hover:text-white text-xs underline cursor-pointer">Kapat</button>
+    </div>
+
+    <!-- Kontrol Paneli: Coin Seçimi & Zaman Dilimi -->
+    <section class="glass-card rounded-2xl p-4 sm:p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        
+        <!-- Popüler Coin Butonları + Özel Parite Arama -->
+        <div class="space-y-2.5 flex-1">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">1. Kripto Para Seçin veya Sembol Girin</label>
+            <span id="lastUpdatedTime" class="text-[11px] font-mono text-slate-400">Son güncelleme: --:--:--</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2" id="quickCoinList">
+            <!-- JS ile doldurulacak -->
+          </div>
+
+          <form id="customSymbolForm" class="flex items-center gap-2 pt-1 max-w-md">
+            <div class="relative flex-1">
+              <input
+                id="customSymbolInput"
+                type="text"
+                placeholder="Özel parite yazın (örn: SUIUSDT, ARBUSDT, PEPEUSDT)"
+                class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 focus:border-cyan-500 focus:outline-none px-3.5 py-2 text-xs sm:text-sm text-white placeholder-slate-500 font-mono uppercase"
+              />
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs sm:text-sm font-semibold transition shadow-md shadow-cyan-600/20 cursor-pointer">
+              Analiz Et
+            </button>
+          </form>
+        </div>
+
+        <!-- Zaman Dilimi Seçici -->
+        <div class="space-y-2.5 lg:w-72">
+          <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 block">2. Zaman Dilimi (Mum Periyodu)</label>
+          <div class="grid grid-cols-4 gap-2 bg-slate-950/90 p-1.5 rounded-xl border border-slate-800" id="timeframeSelector">
+            <button type="button" data-tf="15m" class="tf-btn py-2 rounded-lg text-xs font-bold transition cursor-pointer text-slate-400 hover:text-white">15D</button>
+            <button type="button" data-tf="1h" class="tf-btn py-2 rounded-lg text-xs font-bold transition cursor-pointer text-slate-400 hover:text-white">1S</button>
+            <button type="button" data-tf="4h" class="tf-btn py-2 rounded-lg text-xs font-bold transition cursor-pointer bg-slate-800 text-white shadow">4S</button>
+            <button type="button" data-tf="1d" class="tf-btn py-2 rounded-lg text-xs font-bold transition cursor-pointer text-slate-400 hover:text-white">1G</button>
+          </div>
+          <p class="text-[11px] text-slate-400">Kısa vade için <span class="text-slate-200 font-medium">15D / 1S</span>, trend teyidi için <span class="text-slate-200 font-medium">4S / 1G</span> önerilir.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Üst Özet: Seçili Coin Canlı Fiyat Bilgisi & Ana Karar Kartı (Hero Verdict) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Ana Karar Kartı (Long / Short / Bekle) -->
+      <div id="verdictCard" class="lg:col-span-7 glass-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between transition-all duration-300">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2.5">
+              <span id="activePairTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white font-mono">ZEC/USDT</span>
+              <span id="activeTimeframeBadge" class="px-2.5 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-cyan-300">4S</span>
+            </div>
+            <div class="text-right">
+              <div id="livePriceDisplay" class="text-xl sm:text-2xl font-extrabold font-mono text-white">$--.--</div>
+              <div id="priceChange24h" class="text-xs font-mono font-semibold text-slate-400">24s Değişim: --%</div>
+            </div>
+          </div>
+
+          <!-- Karar Rozeti & Güven Skoru -->
+          <div class="rounded-2xl bg-slate-950/75 border border-slate-800/90 p-4 sm:p-5 mb-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span class="text-[11px] font-semibold uppercase tracking-widest text-slate-400 block mb-1">Algoritmik Yön Önerisi</span>
+                <div id="verdictHeadline" class="text-2xl sm:text-3xl font-black tracking-tight text-emerald-400">
+                  HESAPLANIYOR...
+                </div>
+                <p id="verdictSubtext" class="text-xs sm:text-sm text-slate-300 mt-1">
+                  Teknik indikatörler, hacim momentumu ve binom olasılık dağılımı analiz ediliyor.
+                </p>
+              </div>
+
+              <!-- Güven Skoru Göstergesi -->
+              <div class="sm:text-right shrink-0">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">Sinyal Güveni</span>
+                <div class="inline-flex items-baseline gap-1">
+                  <span id="confidenceScore" class="text-3xl font-extrabold font-mono text-white">--</span>
+                  <span class="text-sm font-bold text-slate-400">/ 100</span>
+                </div>
+                <div class="w-36 h-2.5 bg-slate-800 rounded-full overflow-hidden mt-2 sm:ml-auto">
+                  <div id="confidenceBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 50%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Referans İşlem Seviyeleri (Giriş / Stop-Loss / Take-Profit / R:R) -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+            <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3">
+              <span class="text-[11px] text-slate-400 block">Referans Giriş</span>
+              <span id="levelEntry" class="text-sm sm:text-base font-bold font-mono text-white mt-0.5 block">--</span>
+            </div>
+            <div class="rounded-xl bg-rose-950/25 border border-rose-500/30 p-3">
+              <span class="text-[11px] text-rose-300 block">Zarar Kes (SL)</span>
+              <span id="levelSL" class="text-sm sm:text-base font-bold font-mono text-rose-400 mt-0.5 block">--</span>
+            </div>
+            <div class="rounded-xl bg-emerald-950/25 border border-emerald-500/30 p-3">
+              <span class="text-[11px] text-emerald-300 block">Kar Al 1 / 2 (TP)</span>
+              <span id="levelTP" class="text-xs sm:text-sm font-bold font-mono text-emerald-400 mt-0.5 block">--</span>
+            </div>
+            <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3">
+              <span class="text-[11px] text-slate-400 block">Risk / Ödül (R:R)</span>
+              <span id="levelRR" class="text-sm sm:text-base font-bold font-mono text-cyan-300 mt-0.5 block">--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Neden Bu Karar Verildi? (Adım Adım Gerekçeler) -->
+        <div class="border-t border-slate-800/80 pt-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Karar Gerekçeleri & Teknik Sinyal Özeti</h3>
+          <ul id="rationaleList" class="space-y-2 text-xs sm:text-sm text-slate-300">
+            <!-- JS ile doldurulacak -->
+          </ul>
+        </div>
+      </div>
+
+      <!-- Sağ Panel: Binom Ağacı Olasılık Motoru & İndikatör Metrikleri -->
+      <div class="lg:col-span-5 space-y-6">
+        
+        <!-- Binom Ağacı Olasılık Dağılımı Kartı -->
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-white">Binom Ağacı Olasılık Modeli</h2>
+              <p class="text-xs text-slate-400">Son <span id="binomStepsLabel">12</span> adımlık volatilite kalibrasyonu ($S_n = S_0 \cdot u^k \cdot d^{n-k}$)</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-[11px] font-mono font-semibold text-cyan-300">
+              P(Up) vs P(Down)
+            </span>
+          </div>
+
+          <!-- Olasılık Çubuğu -->
+          <div class="space-y-2 my-4">
+            <div class="flex justify-between text-xs font-bold font-mono">
+              <span class="text-emerald-400">Yükseliş P(Up): <span id="probUpText">--%</span></span>
+              <span class="text-rose-400">Düşüş P(Down): <span id="probDownText">--%</span></span>
+            </div>
+            <div class="w-full h-4 bg-rose-500/30 rounded-full overflow-hidden flex border border-slate-700/80">
+              <div id="probUpBar" class="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 transition-all duration-500" style="width: 50%"></div>
+              <div id="probDownBar" class="h-full bg-gradient-to-r from-rose-500 to-rose-600 transition-all duration-500" style="width: 50%"></div>
+            </div>
+          </div>
+
+          <!-- Binom Parametreleri -->
+          <div class="grid grid-cols-3 gap-2.5 text-center pt-1">
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-2.5">
+              <span class="text-[10px] text-slate-400 block">Yükseliş Katsayısı (u)</span>
+              <span id="paramU" class="text-xs font-mono font-bold text-emerald-300 mt-0.5 block">--</span>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-2.5">
+              <span class="text-[10px] text-slate-400 block">Düşüş Katsayısı (d)</span>
+              <span id="paramD" class="text-xs font-mono font-bold text-rose-300 mt-0.5 block">--</span>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-2.5">
+              <span class="text-[10px] text-slate-400 block">Adım Olasılığı (p)</span>
+              <span id="paramP" class="text-xs font-mono font-bold text-cyan-300 mt-0.5 block">--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Teknik İndikatör Kartları (EMA, RSI, MACD, Hacim) -->
+        <div class="glass-card rounded-2xl p-5">
+          <h2 class="text-sm font-bold text-white mb-3.5">Canlı Teknik İndikatör Panosu</h2>
+          <div class="grid grid-cols-2 gap-3">
+            
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400">RSI (14)</span>
+                <span id="rsiBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">NÖTR</span>
+              </div>
+              <div id="rsiValue" class="text-lg font-extrabold font-mono text-white mt-1">--</div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
+                <div id="rsiBar" class="h-full bg-cyan-400 transition-all duration-300" style="width: 50%"></div>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400">Hacim Çarpanı</span>
+                <span id="volBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">NORMAL</span>
+              </div>
+              <div id="volRatioValue" class="text-lg font-extrabold font-mono text-white mt-1">--x</div>
+              <p class="text-[11px] text-slate-400 mt-1">20 mum ort. göre hacim</p>
+            </div>
+
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400">EMA 20 / 50 Trend</span>
+                <span id="emaBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">--</span>
+              </div>
+              <div id="emaValues" class="text-xs font-mono font-semibold text-slate-200 mt-1.5 space-y-0.5">
+                <div>EMA20: <span id="ema20Text" class="text-blue-400">--</span></div>
+                <div>EMA50: <span id="ema50Text" class="text-amber-400">--</span></div>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400">MACD (12,26,9)</span>
+                <span id="macdBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">--</span>
+              </div>
+              <div id="macdHistValue" class="text-lg font-extrabold font-mono text-white mt-1">--</div>
+              <p class="text-[11px] text-slate-400 mt-1">Histogram momentumu</p>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- İnteraktif Mum Grafiği & Pozisyon / Risk Hesaplayıcı -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- İnteraktif Mum Grafiği (HTML5 Canvas) -->
+      <div class="lg:col-span-8 glass-card rounded-2xl p-4 sm:p-5 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white">Fiyat & Seviye Grafiği (Son 60 Mum)</h2>
+            <p class="text-xs text-slate-400">Fareyi veya parmağınızı grafik üzerinde gezdirerek mum detaylarını inceleyin.</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-medium">
+            <span class="flex items-center gap-1 text-blue-400"><span class="w-2.5 h-0.5 bg-blue-400 inline-block"></span> EMA 20</span>
+            <span class="flex items-center gap-1 text-amber-400"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> EMA 50</span>
+            <span class="flex items-center gap-1 text-emerald-400"><span class="w-2.5 h-0.5 bg-emerald-400 inline-block"></span> TP1</span>
+            <span class="flex items-center gap-1 text-rose-400"><span class="w-2.5 h-0.5 bg-rose-400 inline-block"></span> SL</span>
+          </div>
+        </div>
+
+        <!-- Hover OHLCV Bilgi Şeridi -->
+        <div id="chartTooltipBar" class="flex flex-wrap items-center gap-3 text-[11px] font-mono bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-1.5 mb-3 text-slate-300">
+          <span>Açılış: <strong id="ttOpen" class="text-white">--</strong></span>
+          <span>Yüksek: <strong id="ttHigh" class="text-emerald-400">--</strong></span>
+          <span>Düşük: <strong id="ttLow" class="text-rose-400">--</strong></span>
+          <span>Kapanış: <strong id="ttClose" class="text-white">--</strong></span>
+          <span>Hacim: <strong id="ttVol" class="text-cyan-300">--</strong></span>
+        </div>
+
+        <!-- Duyarlı Canvas Kapsayıcısı -->
+        <div id="chartContainer" class="relative w-full h-72 sm:h-80 rounded-xl bg-slate-950/70 border border-slate-800/80 overflow-hidden">
+          <canvas id="priceChartCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+        </div>
+      </div>
+
+      <!-- Kaldıraç & Risk / Pozisyon Boyutu Hesaplayıcı -->
+      <div class="lg:col-span-4 glass-card rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-white mb-1">Pozisyon & Risk Hesaplayıcı</h2>
+          <p class="text-xs text-slate-400 mb-4">Önerilen Stop-Loss mesafesine göre ideal işlem büyüklüğünü hesaplayın.</p>
+
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="accountBalanceInput" class="text-slate-300 font-medium">Kasa Bakiyesi (USDT)</label>
+                <span class="font-mono text-cyan-300 font-semibold" id="balanceLabel">$1,000</span>
+              </div>
+              <input id="accountBalanceInput" type="number" min="10" step="10" value="1000" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm font-mono text-white focus:border-cyan-500 focus:outline-none" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="riskPercentSlider" class="text-slate-300 font-medium">İşlem Başına Risk (%)</label>
+                <span class="font-mono text-amber-300 font-semibold" id="riskPercentLabel">%2.0 ($20.00)</span>
+              </div>
+              <input id="riskPercentSlider" type="range" min="0.5" max="10" step="0.5" value="2" class="w-full accent-cyan-500 cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="leverageSlider" class="text-slate-300 font-medium">Kaldıraç Oranı</label>
+                <span class="font-mono text-emerald-300 font-semibold" id="leverageLabel">5x</span>
+              </div>
+              <input id="leverageSlider" type="range" min="1" max="20" step="1" value="5" class="w-full accent-emerald-500 cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Hesaplanan Risk Çıktıları -->
+        <div class="mt-5 pt-4 border-t border-slate-800 space-y-2.5">
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-400">Önerilen Pozisyon Büyüklüğü:</span>
+            <span id="calcPosSize" class="font-mono font-bold text-white text-sm">$--</span>
+          </div>
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-400">Gerekli Teminat (Marjin):</span>
+            <span id="calcMargin" class="font-mono font-semibold text-cyan-300">$--</span>
+          </div>
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-400">Stop Olursa Maks. Zarar:</span>
+            <span id="calcMaxLoss" class="font-mono font-semibold text-rose-400">-$--</span>
+          </div>
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-400">TP1 Ulaşırsa Tahmini Kâr:</span>
+            <span id="calcEstProfit" class="font-mono font-semibold text-emerald-400">+$--</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Alt Bilgi / Yasal Uyarı -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/90 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <p>
+        <strong class="text-slate-300">Yasal Uyarı:</strong> Bu platform eğitim ve teknik analiz simülasyonu amacıyla hazırlanmıştır; kesinlikle yatırım tavsiyesi değildir. Kripto para ve kaldıraçlı işlemler yüksek risk içerir.
+      </p>
+      <span class="font-mono text-[11px] text-slate-500 shrink-0">EMA • RSI • MACD • ATR • Binomial Tree</span>
+    </div>
+  </footer>
+
+  <!-- Uygulama Mantığı & Teknik Analiz Motoru -->
+  <script>
+    /**
+     * Popüler kripto paralar ve simülasyon için başlangıç referans fiyatları
+     */
+    const POPULAR_COINS = [
+      { symbol: 'BTCUSDT', label: 'BTC/USDT', basePrice: 96500 },
+      { symbol: 'ETHUSDT', label: 'ETH/USDT', basePrice: 3680 },
+      { symbol: 'ZECUSDT', label: 'ZEC/USDT', basePrice: 882.8 },
+      { symbol: 'SOLUSDT', label: 'SOL/USDT', basePrice: 238.5 },
+      { symbol: 'AVAXUSDT', label: 'AVAX/USDT', basePrice: 48.2 },
+      { symbol: 'XRPUSDT', label: 'XRP/USDT', basePrice: 2.45 },
+      { symbol: 'BNBUSDT', label: 'BNB/USDT', basePrice: 665.0 },
+      { symbol: 'DOGEUSDT', label: 'DOGE/USDT', basePrice: 0.425 }
+    ];
+
+    /**
+     * Uygulama Durumu (State)
+     */
+    const state = {
+      symbol: 'ZECUSDT',
+      timeframe: '4h',
+      candles: [],
+      ticker24h: { priceChangePercent: 0 },
+      isLiveData: false,
+      autoRefresh: true,
+      refreshTimer: null,
+      analysis: null,
+      hoverIndex: null
+    };
+
+    /**
+     * Sayı ve fiyat formatlama yardımcıları
+     */
+    function formatPrice(price) {
+      if (price === null || price === undefined || isNaN(price)) return '--';
+      if (price >= 1000) return price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (price >= 1) return price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+      return price.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+    }
+
+    function showToast(message, type = 'info') {
+      const banner = document.getElementById('toastBanner');
+      const msgEl = document.getElementById('toastMessage');
+      banner.className = 'rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border flex items-center justify-between gap-3 transition-all';
+      if (type === 'error') {
+        banner.classList.add('bg-rose-950/60', 'border-rose-500/40', 'text-rose-200');
+      } else if (type === 'warn') {
+        banner.classList.add('bg-amber-950/60', 'border-amber-500/40', 'text-amber-200');
+      } else {
+        banner.classList.add('bg-cyan-950/60', 'border-cyan-500/40', 'text-cyan-200');
+      }
+      msgEl.textContent = message;
+      banner.classList.remove('hidden');
+    }
+
+    /**
+     * Popüler coin butonlarını oluşturur ve aktif durumu günceller
+     */
+    function renderQuickCoins() {
+      const container = document.getElementById('quickCoinList');
+      container.innerHTML = '';
+      POPULAR_COINS.forEach(coin => {
+        const isActive = state.symbol === coin.symbol;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = coin.label;
+        btn.className = isActive
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shadow-sm cursor-pointer transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-semibold font-mono bg-slate-900/90 text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-800 cursor-pointer transition';
+        btn.addEventListener('click', () => {
+          state.symbol = coin.symbol;
+          document.getElementById('customSymbolInput').value = '';
+          renderQuickCoins();
+          loadMarketData();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    /**
+     * Zaman dilimi butonlarının aktif görünümünü günceller
+     */
+    function updateTimeframeButtons() {
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        if (btn.dataset.tf === state.timeframe) {
+          btn.className = 'tf-btn py-2 rounded-lg text-xs font-bold transition cursor-pointer bg-cyan-600 text-white shadow';
+        } else {
+          btn.className = 'tf-btn py-2 rounded-lg text-xs font-bold transition cursor-pointer text-slate-400 hover:text-white';
+        }
+      });
+    }
+
+    /**
+     * Binance Public API'den canlı mum ve 24s verisi çeker; erişilemezse gerçekçi simülasyon üretir
+     */
+    async function loadMarketData() {
+      const refreshIcon = document.getElementById('refreshIcon');
+      refreshIcon.classList.add('animate-spin');
+
+      const symbol = state.symbol.toUpperCase().trim();
+      const interval = state.timeframe;
+
+      try {
+        const [klinesRes, tickerRes] = await Promise.all([
+          fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=120`),
+          fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${symbol}`)
+        ]);
+
+        if (!klinesRes.ok) {
+          throw new Error(`Parite bulunamadı veya API hatası (${klinesRes.status})`);
+        }
+
+        const klinesRaw = await klinesRes.json();
+        const tickerRaw = tickerRes.ok ? await tickerRes.json() : { priceChangePercent: '0' };
+
+        state.candles = klinesRaw.map(k => ({
+          time: k[0],
+          open: parseFloat(k[1]),
+          high: parseFloat(k[2]),
+          low: parseFloat(k[3]),
+          close: parseFloat(k[4]),
+          volume: parseFloat(k[5])
+        }));
+        state.ticker24h = {
+          priceChangePercent: parseFloat(tickerRaw.priceChangePercent || 0)
+        };
+        state.isLiveData = true;
+        document.getElementById('toastBanner').classList.add('hidden');
+      } catch (err) {
+        // Ağ / CORS / Geçersiz sembol durumunda gerçekçi sentetik piyasa verisi üret
+        const known = POPULAR_COINS.find(c => c.symbol === symbol);
+        const seedPrice = known ? known.basePrice : (Math.abs(hashString(symbol)) % 450) + 12.5;
+        state.candles = generateRealisticCandles(symbol, interval, seedPrice, 120);
+        const firstClose = state.candles[Math.max(0, state.candles.length - 25)].close;
+        const lastClose = state.candles[state.candles.length - 1].close;
+        state.ticker24h = {
+          priceChangePercent: ((lastClose - firstClose) / firstClose) * 100
+        };
+        state.isLiveData = false;
+
+        if (err.message && err.message.includes('400')) {
+          showToast(`"${symbol}" Binance spot piyasasında bulunamadı; örnek piyasa verisi simüle edildi.`, 'warn');
+        }
+      } finally {
+        refreshIcon.classList.remove('animate-spin');
+        updateDataBadge();
+        runQuantitativeAnalysis();
+        renderAll();
+      }
+    }
+
+    function hashString(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) {
+        h = ((h << 5) - h) + str.charCodeAt(i);
+        h |= 0;
+      }
+      return h;
+    }
+
+    /**
+     * API erişimi olmadığında gerçekçi trend ve hacim kırılımları içeren mum verisi üretir
+     */
+    function generateRealisticCandles(symbol, interval, basePrice, count) {
+      const candles = [];
+      const tfMsMap = { '15m': 900000, '1h': 3600000, '4h': 14400000, '1d': 86400000 };
+      const stepMs = tfMsMap[interval] || 14400000;
+      const now = Date.now();
+      let price = basePrice * (0.92 + (Math.abs(hashString(symbol + interval)) % 15) * 0.01);
+      const trendBias = ((Math.abs(hashString(symbol)) % 3) - 1) * 0.0012;
+
+      for (let i = count; i > 0; i--) {
+        const time = now - i * stepMs;
+        const volFactor = interval === '15m' ? 0.007 : interval === '1h' ? 0.014 : interval === '4h' ? 0.025 : 0.042;
+        const wave = Math.sin(i / 7) * (volFactor * 0.45);
+        const shock = (Math.random() - 0.48 + trendBias + wave) * volFactor;
+        const open = price;
+        const close = Math.max(0.0001, open * (1 + shock));
+        const high = Math.max(open, close) * (1 + Math.random() * volFactor * 0.6);
+        const low = Math.min(open, close) * (1 - Math.random() * volFactor * 0.6);
+        const isSpike = i === 1 && Math.random() > 0.45;
+        const volume = (1000 + Math.random() * 2500) * (isSpike ? 3.4 : 1);
+        candles.push({ time, open, high, low, close, volume });
+        price = close;
+      }
+      return candles;
+    }
+
+    function updateDataBadge() {
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('dataSourceText');
+      if (state.isLiveData) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = 'Canlı Piyasa Verisi (Binance)';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = 'Simüle Edilmiş Piyasa Verisi';
+      }
+      const nowStr = new Date().toLocaleTimeString('tr-TR');
+      document.getElementById('lastUpdatedTime').textContent = `Son güncelleme: ${nowStr}`;
+    }
+
+    /**
+     * Teknik İndikatörler + Binom Ağacı Olasılık Hesaplama Motoru
+     */
+    function calculateEMA(closes, period) {
+      const k = 2 / (period + 1);
+      const emaArray = [closes[0]];
+      for (let i = 1; i < closes.length; i++) {
+        emaArray.push(closes[i] * k + emaArray[i - 1] * (1 - k));
+      }
+      return emaArray;
+    }
+
+    function calculateRSI(closes, period = 14) {
+      if (closes.length <= period) return 50;
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      let avgGain = gains / period;
+      let avgLoss = losses / period;
+      for (let i = period + 1; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        const gain = diff >= 0 ? diff : 0;
+        const loss = diff < 0 ? -diff : 0;
+        avgGain = (avgGain * (period - 1) + gain) / period;
+        avgLoss = (avgLoss * (period - 1) + loss) / period;
+      }
+      if (avgLoss === 0) return 100;
+      const rs = avgGain / avgLoss;
+      return 100 - (100 / (1 + rs));
+    }
+
+    function calculateATR(candles, period = 14) {
+      const trs = [];
+      for (let i = 1; i < candles.length; i++) {
+        const c = candles[i];
+        const prevClose = candles[i - 1].close;
+        const tr = Math.max(
+          c.high - c.low,
+          Math.abs(c.high - prevClose),
+          Math.abs(c.low - prevClose)
+        );
+        trs.push(tr);
+      }
+      const slice = trs.slice(-period);
+      return slice.reduce((a, b) => a + b, 0) / Math.max(1, slice.length);
+    }
+
+    function binomialCoeff(n, k) {
+      if (k < 0 || k > n) return 0;
+      if (k === 0 || k === n) return 1;
+      let res = 1;
+      for (let i = 1; i <= k; i++) {
+        res = res * (n - i + 1) / i;
+      }
+      return res;
+    }
+
+    function runQuantitativeAnalysis() {
+      const candles = state.candles;
+      if (!candles || candles.length < 30) return;
+
+      const closes = candles.map(c => c.close);
+      const volumes = candles.map(c => c.volume);
+      const lastCandle = candles[candles.length - 1];
+      const currentPrice = lastCandle.close;
+
+      // 1. EMA 20 & EMA 50
+      const ema20Arr = calculateEMA(closes, 20);
+      const ema50Arr = calculateEMA(closes, 50);
+      const ema20 = ema20Arr[ema20Arr.length - 1];
+      const ema50 = ema50Arr[ema50Arr.length - 1];
+
+      // 2. RSI (14)
+      const rsi = calculateRSI(closes, 14);
+
+      // 3. MACD (12, 26, 9)
+      const ema12 = calculateEMA(closes, 12);
+      const ema26 = calculateEMA(closes, 26);
+      const macdLine = ema12.map((v, idx) => v - ema26[idx]);
+      const signalLine = calculateEMA(macdLine, 9);
+      const macdHist = macdLine[macdLine.length - 1] - signalLine[signalLine.length - 1];
+      const prevMacdHist = macdLine[macdLine.length - 2] - signalLine[signalLine.length - 2];
+
+      // 4. Hacim Oranı (Son mum vs önceki 20 mum ortalaması)
+      const prev20Vols = volumes.slice(-21, -1);
+      const avgVol = prev20Vols.reduce((a, b) => a + b, 0) / Math.max(1, prev20Vols.length);
+      const volRatio = lastCandle.volume / Math.max(1, avgVol);
+      const isBullishCandle = lastCandle.close >= lastCandle.open;
+
+      // 5. Binom Ağacı Olasılık Hesabı (Son 30 log getiriden kalibrasyon, n=12 adım)
+      const recentCloses = closes.slice(-31);
+      const logReturns = [];
+      for (let i = 1; i < recentCloses.length; i++) {
+        logReturns.push(Math.log(recentCloses[i] / recentCloses[i - 1]));
+      }
+      const meanRet = logReturns.reduce((a, b) => a + b, 0) / logReturns.length;
+      const variance = logReturns.reduce((a, b) => a + Math.pow(b - meanRet, 2), 0) / logReturns.length;
+      const sigma = Math.max(0.002, Math.sqrt(variance));
+
+      const u = Math.exp(sigma);
+      const d = Math.exp(-sigma);
+      // Drift + kısa vadeli momentum katkısı ile adım yükseliş olasılığı p
+      const rawP = 0.5 + (meanRet / (2 * sigma));
+      const p = Math.min(0.72, Math.max(0.28, rawP));
+      const nSteps = 12;
+
+      let probUp = 0;
+      for (let k = 0; k <= nSteps; k++) {
+        const terminalPrice = currentPrice * Math.pow(u, k) * Math.pow(d, nSteps - k);
+        if (terminalPrice > currentPrice) {
+          const pathProb = binomialCoeff(nSteps, k) * Math.pow(p, k) * Math.pow(1 - p, nSteps - k);
+          probUp += pathProb;
+        }
+      }
+      probUp = Math.min(0.95, Math.max(0.05, probUp));
+      const probDown = 1 - probUp;
+
+      // 6. Puanlama Motoru (-100 Strong Short .. +100 Strong Long)
+      let score = 0;
+      const rationales = [];
+
+      // Trend skoru (EMA 20 / EMA 50)
+      if (currentPrice > ema20 && ema20 > ema50) {
+        score += 28;
+        rationales.push({ type: 'bull', text: `Fiyat (${formatPrice(currentPrice)}) hem EMA 20 hem de EMA 50 üzerinde; yükseliş trendi aktif.` });
+      } else if (currentPrice < ema20 && ema20 < ema50) {
+        score -= 28;
+        rationales.push({ type: 'bear', text: `Fiyat (${formatPrice(currentPrice)}) EMA 20 ve EMA 50 altında; düşüş trendi baskın.` });
+      } else if (currentPrice > ema20) {
+        score += 12;
+        rationales.push({ type: 'bull', text: `Fiyat kısa vadeli EMA 20 (${formatPrice(ema20)}) üzerine çıkarak toparlanma sinyali veriyor.` });
+      } else {
+        score -= 12;
+        rationales.push({ type: 'bear', text: `Fiyat EMA 20 (${formatPrice(ema20)}) altında zayıf seyrediyor.` });
+      }
+
+      // RSI skoru
+      if (rsi < 32) {
+        score += 24;
+        rationales.push({ type: 'bull', text: `RSI (${rsi.toFixed(1)}) aşırı satım bölgesinde; yukarı yönlü tepki alımı potansiyeli yüksek.` });
+      } else if (rsi > 72) {
+        score -= 24;
+        rationales.push({ type: 'bear', text: `RSI (${rsi.toFixed(1)}) aşırı alım bölgesinde; kâr satışı ve düzeltme riski artmış durumda.` });
+      } else if (rsi >= 52 && rsi <= 68) {
+        score += 12;
+        rationales.push({ type: 'bull', text: `RSI (${rsi.toFixed(1)}) sağlıklı alıcı momentumunu destekliyor.` });
+      } else if (rsi >= 35 && rsi < 48) {
+        score -= 10;
+        rationales.push({ type: 'bear', text: `RSI (${rsi.toFixed(1)}) 50 eşiğinin altında satıcı kontrolüne işaret ediyor.` });
+      }
+
+      // MACD skoru
+      if (macdHist > 0 && macdHist >= prevMacdHist) {
+        score += 18;
+        rationales.push({ type: 'bull', text: `MACD histogramı pozitif bölgede genişliyor; yukarı momentum güçleniyor.` });
+      } else if (macdHist < 0 && macdHist <= prevMacdHist) {
+        score -= 18;
+        rationales.push({ type: 'bear', text: `MACD histogramı negatif bölgede derinleşiyor; aşağı baskı sürüyor.` });
+      }
+
+      // Hacim kırılımı skoru
+      if (volRatio >= 1.8) {
+        if (isBullishCandle) {
+          score += 20;
+          rationales.push({ type: 'bull', text: `Olağan dışı yüksek hacim (${volRatio.toFixed(2)}x) yeşil mumla geldi; alıcı kırılımı teyit ediliyor.` });
+        } else {
+          score -= 20;
+          rationales.push({ type: 'bear', text: `Yüksek hacimli (${volRatio.toFixed(2)}x) satış mumu oluştu; dağılım/kırılım baskısı güçlü.` });
+        }
+      }
+
+      // Binom Ağacı Olasılık katkısı
+      if (probUp >= 0.57) {
+        score += 16;
+        rationales.push({ type: 'bull', text: `Binom ağacı simülasyonu ${nSteps} adımda %${(probUp * 100).toFixed(1)} yükseliş olasılığı hesaplıyor.` });
+      } else if (probDown >= 0.57) {
+        score -= 16;
+        rationales.push({ type: 'bear', text: `Binom ağacı simülasyonu ${nSteps} adımda %${(probDown * 100).toFixed(1)} düşüş olasılığına işaret ediyor.` });
+      } else {
+        rationales.push({ type: 'neutral', text: `Binom olasılık dağılımı dengeli (%${(probUp * 100).toFixed(1)} Up / %${(probDown * 100).toFixed(1)} Down).` });
+      }
+
+      // Nihai Karar & Seviyeler (ATR bazlı SL / TP)
+      const atr = calculateATR(candles, 14);
+      let direction = 'NEUTRAL';
+      let headline = 'BEKLE / NÖTR (KARARSIZ)';
+      let subtext = 'Sinyaller birbirini dengeliyor; net kırılım gelene kadar beklemek daha güvenli.';
+      let entry = currentPrice;
+      let sl = currentPrice - atr * 1.5;
+      let tp1 = currentPrice + atr * 2.0;
+      let tp2 = currentPrice + atr * 3.5;
+
+      if (score >= 18) {
+        direction = 'LONG';
+        headline = 'LONG MANTIKLI (ALIM YÖNLÜ)';
+        subtext = 'Trend, momentum ve hacim verileri yukarı yönlü pozisyon açılışını destekliyor.';
+        sl = currentPrice - atr * 1.5;
+        tp1 = currentPrice + atr * 2.2;
+        tp2 = currentPrice + atr * 3.8;
+      } else if (score <= -18) {
+        direction = 'SHORT';
+        headline = 'SHORT MANTIKLI (SATIŞ YÖNLÜ)';
+        subtext = 'Direnç baskısı ve negatif momentum kısa (short) pozisyon lehine çalışıyor.';
+        sl = currentPrice + atr * 1.5;
+        tp1 = currentPrice - atr * 2.2;
+        tp2 = currentPrice - atr * 3.8;
+      }
+
+      const confidence = Math.min(96, Math.max(35, Math.round(45 + Math.abs(score) * 0.55)));
+      const riskDist = Math.abs(entry - sl);
+      const rewardDist = Math.abs(tp1 - entry);
+      const rrRatio = riskDist > 0 ? (rewardDist / riskDist).toFixed(2) : '1.50';
+
+      state.analysis = {
+        direction,
+        headline,
+        subtext,
+        confidence,
+        score,
+        currentPrice,
+        ema20,
+        ema50,
+        ema20Arr,
+        ema50Arr,
+        rsi,
+        macdHist,
+        volRatio,
+        u,
+        d,
+        p,
+        nSteps,
+        probUp,
+        probDown,
+        entry,
+        sl,
+        tp1,
+        tp2,
+        rrRatio,
+        rationales
+      };
+    }
+
+    /**
+     * Tüm arayüz bileşenlerini güncel analiz sonuçlarıyla doldurur
+     */
+    function renderAll() {
+      const a = state.analysis;
+      if (!a) return;
+
+      const pairFormatted = state.symbol.endsWith('USDT')
+        ? `${state.symbol.slice(0, -4)}/USDT`
+        : state.symbol;
+
+      const tfLabels = { '15m': '15D', '1h': '1S', '4h': '4S', '1d': '1G' };
+      document.getElementById('activePairTitle').textContent = pairFormatted;
+      document.getElementById('activeTimeframeBadge').textContent = tfLabels[state.timeframe] || state.timeframe;
+      document.getElementById('livePriceDisplay').textContent = `$${formatPrice(a.currentPrice)}`;
+
+      const chg = state.ticker24h.priceChangePercent;
+      const chgEl = document.getElementById('priceChange24h');
+      chgEl.textContent = `24s Değişim: ${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%`;
+      chgEl.className = `text-xs font-mono font-semibold ${chg >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      // Karar Kartı Renklendirme
+      const verdictCard = document.getElementById('verdictCard');
+      const headlineEl = document.getElementById('verdictHeadline');
+      const confBar = document.getElementById('confidenceBar');
+
+      verdictCard.classList.remove('glow-long', 'glow-short', 'glow-neutral');
+      if (a.direction === 'LONG') {
+        verdictCard.classList.add('glow-long');
+        headlineEl.className = 'text-2xl sm:text-3xl font-black tracking-tight text-emerald-400';
+        confBar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-500';
+      } else if (a.direction === 'SHORT') {
+        verdictCard.classList.add('glow-short');
+        headlineEl.className = 'text-2xl sm:text-3xl font-black tracking-tight text-rose-400';
+        confBar.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';
+      } else {
+        verdictCard.classList.add('glow-neutral');
+        headlineEl.className = 'text-2xl sm:text-3xl font-black tracking-tight text-amber-400';
+        confBar.className = 'h-full bg-amber-500 rounded-full transition-all duration-500';
+      }
+
+      headlineEl.textContent = a.headline;
+      document.getElementById('verdictSubtext').textContent = a.subtext;
+      document.getElementById('confidenceScore').textContent = `%${a.confidence}`;
+      confBar.style.width = `${a.confidence}%`;
+
+      // Referans Seviyeler
+      document.getElementById('levelEntry').textContent = `$${formatPrice(a.entry)}`;
+      document.getElementById('levelSL').textContent = `$${formatPrice(a.sl)}`;
+      document.getElementById('levelTP').textContent = `$${formatPrice(a.tp1)} / $${formatPrice(a.tp2)}`;
+      document.getElementById('levelRR').textContent = `1 : ${a.rrRatio}`;
+
+      // Gerekçeler Listesi
+      const listEl = document.getElementById('rationaleList');
+      listEl.innerHTML = '';
+      a.rationales.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'flex items-start gap-2';
+        const dotColor = item.type === 'bull' ? 'bg-emerald-400' : item.type === 'bear' ? 'bg-rose-400' : 'bg-amber-400';
+        li.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor} mt-1.5 shrink-0"></span><span>${item.text}</span>`;
+        listEl.appendChild(li);
+      });
+
+      // Binom Ağacı Paneli
+      document.getElementById('binomStepsLabel').textContent = a.nSteps;
+      document.getElementById('probUpText').textContent = `%${(a.probUp * 100).toFixed(1)}`;
+      document.getElementById('probDownText').textContent = `%${(a.probDown * 100).toFixed(1)}`;
+      document.getElementById('probUpBar').style.width = `${(a.probUp * 100).toFixed(1)}%`;
+      document.getElementById('probDownBar').style.width = `${(a.probDown * 100).toFixed(1)}%`;
+      document.getElementById('paramU').textContent = a.u.toFixed(4);
+      document.getElementById('paramD').textContent = a.d.toFixed(4);
+      document.getElementById('paramP').textContent = `%${(a.p * 100).toFixed(1)}`;
+
+      // Teknik İndikatörler Paneli
+      document.getElementById('rsiValue').textContent = a.rsi.toFixed(1);
+      document.getElementById('rsiBar').style.width = `${Math.min(100, Math.max(0, a.rsi))}%`;
+      const rsiBadge = document.getElementById('rsiBadge');
+      if (a.rsi > 70) {
+        rsiBadge.textContent = 'AŞIRI ALIM';
+        rsiBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300';
+      } else if (a.rsi < 30) {
+        rsiBadge.textContent = 'AŞIRI SATIM';
+        rsiBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+      } else {
+        rsiBadge.textContent = 'DENGELİ';
+        rsiBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300';
+      }
+
+      document.getElementById('volRatioValue').textContent = `${a.volRatio.toFixed(2)}x`;
+      const volBadge = document.getElementById('volBadge');
+      if (a.volRatio >= 2.2) {
+        volBadge.textContent = 'KIRILIM (CLIMACTIC)';
+        volBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300';
+      } else if (a.volRatio >= 1.4) {
+        volBadge.textContent = 'YÜKSEK HACİM';
+        volBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300';
+      } else {
+        volBadge.textContent = 'NORMAL';
+        volBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300';
+      }
+
+      document.getElementById('ema20Text').textContent = formatPrice(a.ema20);
+      document.getElementById('ema50Text').textContent = formatPrice(a.ema50);
+      const emaBadge = document.getElementById('emaBadge');
+      if (a.ema20 > a.ema50) {
+        emaBadge.textContent = 'YÜKSELİŞ';
+        emaBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+      } else {
+        emaBadge.textContent = 'DÜŞÜŞ';
+        emaBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300';
+      }
+
+      document.getElementById('macdHistValue').textContent = (a.macdHist >= 0 ? '+' : '') + a.macdHist.toFixed(4);
+      const macdBadge = document.getElementById('macdBadge');
+      if (a.macdHist >= 0) {
+        macdBadge.textContent = 'POZİTİF';
+        macdBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+      } else {
+        macdBadge.textContent = 'NEGATİF';
+        macdBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300';
+      }
+
+      updateRiskCalculator();
+      updateTooltipBar(state.candles.length - 1);
+      drawCandlestickChart();
+    }
+
+    /**
+     * Risk ve Pozisyon Hesaplayıcı Güncellemesi
+     */
+    function updateRiskCalculator() {
+      const a = state.analysis;
+      const balance = Math.max(1, parseFloat(document.getElementById('accountBalanceInput').value) || 1000);
+      const riskPct = parseFloat(document.getElementById('riskPercentSlider').value) || 2;
+      const leverage = parseInt(document.getElementById('leverageSlider').value, 10) || 5;
+
+      const riskAmount = balance * (riskPct / 100);
+      document.getElementById('balanceLabel').textContent = `$${balance.toLocaleString('en-US')}`;
+      document.getElementById('riskPercentLabel').textContent = `%${riskPct.toFixed(1)} ($${riskAmount.toFixed(2)})`;
+      document.getElementById('leverageLabel').textContent = `${leverage}x`;
+
+      if (!a) return;
+      const stopDistancePct = Math.abs(a.entry - a.sl) / a.entry;
+      const positionSize = stopDistancePct > 0 ? riskAmount / stopDistancePct : balance;
+      const requiredMargin = positionSize / leverage;
+      const tpDistancePct = Math.abs(a.tp1 - a.entry) / a.entry;
+      const estProfit = positionSize * tpDistancePct;
+
+      document.getElementById('calcPosSize').textContent = `$${positionSize.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+      document.getElementById('calcMargin').textContent = `$${requiredMargin.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+      document.getElementById('calcMaxLoss').textContent = `-$${riskAmount.toFixed(2)}`;
+      document.getElementById('calcEstProfit').textContent = `+$${estProfit.toFixed(2)}`;
+    }
+
+    /**
+     * HTML5 Canvas İnteraktif Mum Grafiği Çizimi
+     */
+    function drawCandlestickChart() {
+      const canvas = document.getElementById('priceChartCanvas');
+      const container = document.getElementById('chartContainer');
+      const a = state.analysis;
+      if (!canvas || !container || !a) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = container.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const width = rect.width;
+      const height = rect.height;
+      ctx.clearRect(0, 0, width, height);
+
+      const visibleCount = 60;
+      const candles = state.candles.slice(-visibleCount);
+      const ema20Slice = a.ema20Arr.slice(-visibleCount);
+      const ema50Slice = a.ema50Arr.slice(-visibleCount);
+
+      const padLeft = 12;
+      const padRight = 68;
+      const padTop = 18;
+      const padBottom = 22;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      let minPrice = Infinity;
+      let maxPrice = -Infinity;
+      candles.forEach(c => {
+        if (c.low < minPrice) minPrice = c.low;
+        if (c.high > maxPrice) maxPrice = c.high;
+      });
+      // SL ve TP1 seviyelerini de görünür aralıkta tut
+      minPrice = Math.min(minPrice, a.sl, a.tp1) * 0.997;
+      maxPrice = Math.max(maxPrice, a.sl, a.tp1) * 1.003;
+      const priceRange = Math.max(0.000001, maxPrice - minPrice);
+
+      const priceToY = (p) => padTop + ((maxPrice - p) / priceRange) * plotH;
+
+      // Yatay ızgara çizgileri ve sağ eksen fiyat etiketleri
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'left';
+
+      const gridSteps = 5;
+      for (let i = 0; i <= gridSteps; i++) {
+        const val = minPrice + (priceRange * i) / gridSteps;
+        const y = priceToY(val);
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(width - padRight, y);
+        ctx.stroke();
+        ctx.fillText(formatPrice(val), width - padRight + 6, y + 3);
+      }
+
+      // TP1 ve SL yatay referans çizgileri
+      const drawRefLine = (price, color, label) => {
+        const y = priceToY(price);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(width - padRight, y);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = color;
+        ctx.fillRect(width - padRight + 2, y - 8, padRight - 4, 16);
+        ctx.fillStyle = '#090d16';
+        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.fillText(label, width - padRight + 5, y + 3);
+      };
+
+      drawRefLine(a.tp1, '#10b981', 'TP1');
+      drawRefLine(a.sl, '#f43f5e', 'SL');
+
+      // Mum genişliği
+      const candleStep = plotW / candles.length;
+      const bodyW = Math.max(3, candleStep * 0.62);
+
+      // Mumları çiz
+      candles.forEach((c, idx) => {
+        const xCenter = padLeft + idx * candleStep + candleStep / 2;
+        const isBull = c.close >= c.open;
+        const color = isBull ? '#10b981' : '#f43f5e';
+
+        // Fitil
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(xCenter, priceToY(c.high));
+        ctx.lineTo(xCenter, priceToY(c.low));
+        ctx.stroke();
+
+        // Gövde
+        const yOpen = priceToY(c.open);
+        const yClose = priceToY(c.close);
+        const bodyTop = Math.min(yOpen, yClose);
+        const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+        ctx.fillStyle = color;
+        ctx.fillRect(xCenter - bodyW / 2, bodyTop, bodyW, bodyH);
+      });
+
+      // EMA 20 & EMA 50 çizgileri
+      const drawLineSeries = (series, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        series.forEach((val, idx) => {
+          const x = padLeft + idx * candleStep + candleStep / 2;
+          const y = priceToY(val);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+
+      drawLineSeries(ema20Slice, '#60a5fa');
+      drawLineSeries(ema50Slice, '#fbbf24');
+
+      // Hover Crosshair çizgisi
+      if (state.hoverIndex !== null && state.hoverIndex >= 0 && state.hoverIndex < candles.length) {
+        const hx = padLeft + state.hoverIndex * candleStep + candleStep / 2;
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, padTop);
+        ctx.lineTo(hx, height - padBottom);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function updateTooltipBar(globalIndex) {
+      const c = state.candles[globalIndex];
+      if (!c) return;
+      document.getElementById('ttOpen').textContent = formatPrice(c.open);
+      document.getElementById('ttHigh').textContent = formatPrice(c.high);
+      document.getElementById('ttLow').textContent = formatPrice(c.low);
+      document.getElementById('ttClose').textContent = formatPrice(c.close);
+      document.getElementById('ttVol').textContent = c.volume.toLocaleString('en-US', { maximumFractionDigits: 1 });
+    }
+
+    /**
+     * Olay Dinleyicileri (Events) & Başlatma
+     */
+    function initEventListeners() {
+      // Zaman dilimi seçimi
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.timeframe = btn.dataset.tf;
+          updateTimeframeButtons();
+          loadMarketData();
+        });
+      });
+
+      // Özel parite formu
+      document.getElementById('customSymbolForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        let val = document.getElementById('customSymbolInput').value.trim().toUpperCase().replace('/', '');
+        if (!val) return;
+        if (!val.endsWith('USDT')) val += 'USDT';
+        state.symbol = val;
+        renderQuickCoins();
+        loadMarketData();
+      });
+
+      // Yenile butonu
+      document.getElementById('refreshBtn').addEventListener('click', () => {
+        loadMarketData();
+      });
+
+      // Canlı akış aç/kapat
+      document.getElementById('liveToggleBtn').addEventListener('click', () => {
+        state.autoRefresh = !state.autoRefresh;
+        const label = document.getElementById('liveToggleLabel');
+        label.textContent = state.autoRefresh ? 'Canlı Akış: AÇIK' : 'Canlı Akış: KAPALI';
+      });
+
+      // Risk hesaplayıcı girdileri
+      ['accountBalanceInput', 'riskPercentSlider', 'leverageSlider'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateRiskCalculator);
+      });
+
+      // Canvas fare & dokunmatik etkileşimi
+      const canvas = document.getElementById('priceChartCanvas');
+      const handlePointer = (clientX) => {
+        const rect = canvas.getBoundingClientRect();
+        const relX = clientX - rect.left - 12;
+        const plotW = rect.width - 12 - 68;
+        const visibleCount = Math.min(60, state.candles.length);
+        if (plotW <= 0 || visibleCount === 0) return;
+        const idx = Math.floor((relX / plotW) * visibleCount);
+        if (idx >= 0 && idx < visibleCount) {
+          state.hoverIndex = idx;
+          const globalIdx = state.candles.length - visibleCount + idx;
+          updateTooltipBar(globalIdx);
+          drawCandlestickChart();
+        }
+      };
+
+      canvas.addEventListener('mousemove', (e) => handlePointer(e.clientX));
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches[0]) handlePointer(e.touches[0].clientX);
+      }, { passive: true });
+
+      canvas.addEventListener('mouseleave', () => {
+        state.hoverIndex = null;
+        updateTooltipBar(state.candles.length - 1);
+        drawCandlestickChart();
+      });
+
+      window.addEventListener('resize', () => {
+        drawCandlestickChart();
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderQuickCoins();
+      updateTimeframeButtons();
+      initEventListeners();
+      loadMarketData();
+
+      // 15 saniyede bir otomatik veri yenileme
+      state.refreshTimer = setInterval(() => {
+        if (state.autoRefresh) {
+          loadMarketData();
+        }
+      }, 15000);
+    });
+  </script>
+</body>
+</html>
