@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kripto Long/Short Karar Terminali</title>
+  <title>Kripto Long/Short Karar Terminali v1.2</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -98,9 +98,9 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Kripto<span class="text-emerald-400">Opsiyon</span></h1>
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">v1.0</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">v1.2</span>
           </div>
-          <p class="text-xs text-slate-400">Anlık Teknik İndikatör & Binom Ağacı</p>
+          <p class="text-xs text-slate-400">ADX Filtreli İndikatör & Kalibre Binom Ağacı</p>
         </div>
       </div>
 
@@ -180,6 +180,7 @@
             <div class="flex items-center gap-2.5">
               <span id="activePairTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white font-mono">ZEC/USDT</span>
               <span id="activeTimeframeBadge" class="px-2.5 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-cyan-300">4S</span>
+              <span id="marketRegimeBadge" class="px-2.5 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-300">REJİM: --</span>
             </div>
             <div class="text-right">
               <div id="livePriceDisplay" class="text-xl sm:text-2xl font-extrabold font-mono text-white">$--.--</div>
@@ -195,7 +196,7 @@
                   HESAPLANIYOR...
                 </div>
                 <p id="verdictSubtext" class="text-xs sm:text-sm text-slate-300 mt-1">
-                  Teknik indikatörler, hacim momentumu ve binom olasılık dağılımı analiz ediliyor.
+                  ADX trend filtresi, teknik indikatörler ve kalibre binom olasılık dağılımı analiz ediliyor.
                 </p>
               </div>
 
@@ -244,7 +245,9 @@
           <div class="flex items-center justify-between mb-3">
             <div>
               <h2 class="text-sm font-bold text-white">Binom Ağacı Olasılık Modeli</h2>
-              <p class="text-xs text-slate-400">Son <span id="binomStepsLabel">12</span> adımlık volatilite kalibrasyonu (Sₙ = S₀ · uᵏ · dⁿ⁻ᵏ)</p>
+              <p class="text-xs text-slate-400">
+                <span id="binomStepsLabel">10</span> adım (<span id="binomHorizonLabel">40s</span> ufuk) • σ: <span id="binomSigmaLabel">--%</span>
+              </p>
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-[11px] font-mono font-semibold text-cyan-300">
               P(Up) vs P(Down)
@@ -283,6 +286,15 @@
           <div class="grid grid-cols-2 gap-3">
             <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
               <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400">ADX (14) Trend</span>
+                <span id="adxBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">--</span>
+              </div>
+              <div id="adxValue" class="text-lg font-extrabold font-mono text-white mt-1">--</div>
+              <p id="diSpreadText" class="text-[11px] font-mono text-slate-400 mt-1">+DI: -- / -DI: --</p>
+            </div>
+
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+              <div class="flex items-center justify-between">
                 <span class="text-xs text-slate-400">RSI (14)</span>
                 <span id="rsiBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">NÖTR</span>
               </div>
@@ -290,15 +302,6 @@
               <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
                 <div id="rsiBar" class="h-full bg-cyan-400 transition-all duration-300" style="width: 50%"></div>
               </div>
-            </div>
-
-            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
-              <div class="flex items-center justify-between">
-                <span class="text-xs text-slate-400">Hacim Çarpanı</span>
-                <span id="volBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">NORMAL</span>
-              </div>
-              <div id="volRatioValue" class="text-lg font-extrabold font-mono text-white mt-1">--x</div>
-              <p class="text-[11px] text-slate-400 mt-1">20 mum ort. göre hacim</p>
             </div>
 
             <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
@@ -314,11 +317,11 @@
 
             <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
               <div class="flex items-center justify-between">
-                <span class="text-xs text-slate-400">MACD (12,26,9)</span>
-                <span id="macdBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">--</span>
+                <span class="text-xs text-slate-400">Hacim & MACD</span>
+                <span id="volBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">NORMAL</span>
               </div>
-              <div id="macdHistValue" class="text-lg font-extrabold font-mono text-white mt-1">--</div>
-              <p class="text-[11px] text-slate-400 mt-1">Histogram momentumu</p>
+              <div id="volRatioValue" class="text-lg font-extrabold font-mono text-white mt-1">--x</div>
+              <p class="text-[11px] font-mono text-slate-400 mt-1">MACD H: <span id="macdHistValue">--</span></p>
             </div>
           </div>
         </div>
@@ -413,7 +416,7 @@
       <p>
         <strong class="text-slate-300">Yasal Uyarı:</strong> Bu platform eğitim ve teknik analiz simülasyonu amacıyla hazırlanmıştır; kesinlikle yatırım tavsiyesi değildir. Kripto para ve kaldıraçlı işlemler yüksek risk içerir.
       </p>
-      <span class="font-mono text-[11px] text-slate-500 shrink-0">EMA • RSI • MACD • ATR • Binomial Tree</span>
+      <span class="font-mono text-[11px] text-slate-500 shrink-0">EMA • RSI • MACD • ADX • ATR • Binomial Tree</span>
     </div>
   </footer>
 
@@ -422,31 +425,26 @@
     (function () {
       'use strict';
 
-      // 1. Sağ Tık, Kopyalama ve Geliştirici Kısayollarını Engelleme
       document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       document.addEventListener('copy', function (e) { e.preventDefault(); });
       document.addEventListener('cut', function (e) { e.preventDefault(); });
 
       document.addEventListener('keydown', function (e) {
         const key = (e.key || '').toLowerCase();
-        // F12
         if (e.keyCode === 123 || key === 'f12') {
           e.preventDefault();
           return false;
         }
-        // Ctrl+Shift+I / J / C veya Cmd+Option+I / J / C
         if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 'k'].includes(key)) {
           e.preventDefault();
           return false;
         }
-        // Ctrl+U (Kaynak Görüntüle), Ctrl+S (Kaydet), Ctrl+P (Yazdır)
         if ((e.ctrlKey || e.metaKey) && ['u', 's', 'p'].includes(key)) {
           e.preventDefault();
           return false;
         }
       });
 
-      // Geliştirici konsolu boyutu / açılma kontrolü
       const overlay = document.getElementById('devtoolsGuardOverlay');
       setInterval(function () {
         const widthDiff = window.outerWidth - window.innerWidth > 170;
@@ -458,7 +456,6 @@
         }
       }, 1000);
 
-      // 2. Uygulama Sabitleri ve Durum Yönetimi
       const POPULAR_COINS = [
         { symbol: 'BTCUSDT', label: 'BTC/USDT', basePrice: 96500 },
         { symbol: 'ETHUSDT', label: 'ETH/USDT', basePrice: 3680 },
@@ -469,6 +466,28 @@
         { symbol: 'BNBUSDT', label: 'BNB/USDT', basePrice: 665.0 },
         { symbol: 'DOGEUSDT', label: 'DOGE/USDT', basePrice: 0.425 }
       ];
+
+      // Zaman dilimine göre kalibre edilmiş binom & rejimi parametreleri
+      const TF_CALIBRATION = {
+        '15m': { label: '15D', steps: 16, horizonText: '4s', volScale: 0.85, slMult: 1.4, tp1Mult: 2.0, tp2Mult: 3.4 },
+        '1h':  { label: '1S',  steps: 12, horizonText: '12s', volScale: 0.95, slMult: 1.5, tp1Mult: 2.2, tp2Mult: 3.7 },
+        '4h':  { label: '4S',  steps: 10, horizonText: '40s', volScale: 1.00, slMult: 1.5, tp1Mult: 2.3, tp2Mult: 3.9 },
+        '1d':  { label: '1G',  steps: 8,  horizonText: '8g', volScale: 1.08, slMult: 1.6, tp1Mult: 2.5, tp2Mult: 4.2 }
+      };
+
+      // Optimize edilmiş kural ağırlıkları ve eşikleri
+      const MODEL_WEIGHTS = {
+        emaStrong: 24,
+        emaSoft: 10,
+        rsiExtreme: 18,
+        rsiMomentum: 10,
+        macdMomentum: 14,
+        volumeSpike: 16,
+        binomialBias: 14,
+        adxTrend: 12,
+        chopPenaltyFactor: 0.35, // ADX < 20 yatay piyasada net skoru 0.35x'e indirir
+        decisionThreshold: 22
+      };
 
       const state = {
         symbol: 'ZECUSDT',
@@ -689,6 +708,80 @@
         return slice.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, slice.length);
       }
 
+      // Wilder yöntemiyle ADX (14), +DI ve -DI hesabı
+      function calculateADX(candles, period) {
+        if (!period) period = 14;
+        if (candles.length < period * 2 + 2) {
+          return { adx: 20, plusDI: 20, minusDI: 20 };
+        }
+
+        const trList = [];
+        const plusDMList = [];
+        const minusDMList = [];
+
+        for (let i = 1; i < candles.length; i++) {
+          const curr = candles[i];
+          const prev = candles[i - 1];
+
+          const upMove = curr.high - prev.high;
+          const downMove = prev.low - curr.low;
+
+          const plusDM = (upMove > downMove && upMove > 0) ? upMove : 0;
+          const minusDM = (downMove > upMove && downMove > 0) ? downMove : 0;
+
+          const tr = Math.max(
+            curr.high - curr.low,
+            Math.abs(curr.high - prev.close),
+            Math.abs(curr.low - prev.close)
+          );
+
+          trList.push(tr);
+          plusDMList.push(plusDM);
+          minusDMList.push(minusDM);
+        }
+
+        let smoothTR = trList.slice(0, period).reduce(function (a, b) { return a + b; }, 0);
+        let smoothPlusDM = plusDMList.slice(0, period).reduce(function (a, b) { return a + b; }, 0);
+        let smoothMinusDM = minusDMList.slice(0, period).reduce(function (a, b) { return a + b; }, 0);
+
+        const dxList = [];
+        let lastPlusDI = 0;
+        let lastMinusDI = 0;
+
+        for (let i = period; i < trList.length; i++) {
+          if (i > period) {
+            smoothTR = smoothTR - (smoothTR / period) + trList[i];
+            smoothPlusDM = smoothPlusDM - (smoothPlusDM / period) + plusDMList[i];
+            smoothMinusDM = smoothMinusDM - (smoothMinusDM / period) + minusDMList[i];
+          }
+
+          const plusDI = smoothTR > 0 ? (smoothPlusDM / smoothTR) * 100 : 0;
+          const minusDI = smoothTR > 0 ? (smoothMinusDM / smoothTR) * 100 : 0;
+          const diSum = plusDI + minusDI;
+          const dx = diSum > 0 ? (Math.abs(plusDI - minusDI) / diSum) * 100 : 0;
+
+          dxList.push(dx);
+          lastPlusDI = plusDI;
+          lastMinusDI = minusDI;
+        }
+
+        if (dxList.length < period) {
+          const avgDx = dxList.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, dxList.length);
+          return { adx: avgDx, plusDI: lastPlusDI, minusDI: lastMinusDI };
+        }
+
+        let adx = dxList.slice(0, period).reduce(function (a, b) { return a + b; }, 0) / period;
+        for (let j = period; j < dxList.length; j++) {
+          adx = ((adx * (period - 1)) + dxList[j]) / period;
+        }
+
+        return {
+          adx: adx,
+          plusDI: lastPlusDI,
+          minusDI: lastMinusDI
+        };
+      }
+
       function binomialCoeff(n, k) {
         if (k < 0 || k > n) return 0;
         if (k === 0 || k === n) return 1;
@@ -703,16 +796,19 @@
         const candles = state.candles;
         if (!candles || candles.length < 30) return;
 
+        const tfCfg = TF_CALIBRATION[state.timeframe] || TF_CALIBRATION['4h'];
         const closes = candles.map(function (c) { return c.close; });
         const volumes = candles.map(function (c) { return c.volume; });
         const lastCandle = candles[candles.length - 1];
         const currentPrice = lastCandle.close;
 
+        // 1. İndikatör ve ADX hesapları
         const ema20Arr = calculateEMA(closes, 20);
         const ema50Arr = calculateEMA(closes, 50);
         const ema20 = ema20Arr[ema20Arr.length - 1];
         const ema50 = ema50Arr[ema50Arr.length - 1];
         const rsi = calculateRSI(closes, 14);
+        const { adx, plusDI, minusDI } = calculateADX(candles, 14);
 
         const ema12 = calculateEMA(closes, 12);
         const ema26 = calculateEMA(closes, 26);
@@ -726,6 +822,7 @@
         const volRatio = lastCandle.volume / Math.max(1, avgVol);
         const isBullishCandle = lastCandle.close >= lastCandle.open;
 
+        // 2. Zaman dilimine kalibre edilmiş binom ağacı
         const recentCloses = closes.slice(-31);
         const logReturns = [];
         for (let i = 1; i < recentCloses.length; i++) {
@@ -733,13 +830,20 @@
         }
         const meanRet = logReturns.reduce(function (a, b) { return a + b; }, 0) / logReturns.length;
         const variance = logReturns.reduce(function (a, b) { return a + Math.pow(b - meanRet, 2); }, 0) / logReturns.length;
-        const sigma = Math.max(0.002, Math.sqrt(variance));
+
+        // Zaman dilimi ölçekli volatilite ve adım sayısı
+        const rawSigma = Math.sqrt(variance);
+        const sigma = Math.min(0.08, Math.max(0.0025, rawSigma * tfCfg.volScale));
+        const nSteps = tfCfg.steps;
 
         const u = Math.exp(sigma);
         const d = Math.exp(-sigma);
-        const rawP = 0.5 + (meanRet / (2 * sigma));
-        const p = Math.min(0.72, Math.max(0.28, rawP));
-        const nSteps = 12;
+
+        // Drift + DI yön etkisini birleştiren kalibre adım olasılığı
+        const diTilt = plusDI + minusDI > 0 ? ((plusDI - minusDI) / (plusDI + minusDI)) * 0.06 : 0;
+        const driftRatio = meanRet / Math.max(0.0001, sigma * Math.sqrt(nSteps));
+        const rawP = 0.5 + (0.22 * Math.tanh(driftRatio)) + diTilt;
+        const p = Math.min(0.68, Math.max(0.32, rawP));
 
         let probUp = 0;
         for (let k = 0; k <= nSteps; k++) {
@@ -749,94 +853,116 @@
             probUp += pathProb;
           }
         }
-        probUp = Math.min(0.95, Math.max(0.05, probUp));
+        probUp = Math.min(0.92, Math.max(0.08, probUp));
         const probDown = 1 - probUp;
 
-        let score = 0;
+        // 3. Optimize edilmiş ağırlıklı puanlama & piyasa rejimi filtresi
+        let rawScore = 0;
         const rationales = [];
 
+        const isTrendingMarket = adx >= 25;
+        const isChoppyMarket = adx < 20;
+        const regimeLabel = isChoppyMarket ? 'REJİM: YATAY / DÜŞÜK ADX' : (isTrendingMarket ? 'REJİM: GÜÇLÜ TREND' : 'REJİM: GEÇİŞ / ORTA');
+
         if (currentPrice > ema20 && ema20 > ema50) {
-          score += 28;
-          rationales.push({ type: 'bull', text: 'Fiyat (' + formatPrice(currentPrice) + ') hem EMA 20 hem de EMA 50 üzerinde; yükseliş trendi aktif.' });
+          rawScore += MODEL_WEIGHTS.emaStrong;
+          rationales.push({ type: 'bull', text: 'Fiyat (' + formatPrice(currentPrice) + ') EMA 20 ve EMA 50 üzerinde; yükseliş yapısı korunuyor (+' + MODEL_WEIGHTS.emaStrong + ' puan).' });
         } else if (currentPrice < ema20 && ema20 < ema50) {
-          score -= 28;
-          rationales.push({ type: 'bear', text: 'Fiyat (' + formatPrice(currentPrice) + ') EMA 20 ve EMA 50 altında; düşüş trendi baskın.' });
+          rawScore -= MODEL_WEIGHTS.emaStrong;
+          rationales.push({ type: 'bear', text: 'Fiyat (' + formatPrice(currentPrice) + ') EMA 20 ve EMA 50 altında; düşüş yapısı baskın (-' + MODEL_WEIGHTS.emaStrong + ' puan).' });
         } else if (currentPrice > ema20) {
-          score += 12;
-          rationales.push({ type: 'bull', text: 'Fiyat kısa vadeli EMA 20 (' + formatPrice(ema20) + ') üzerine çıkarak toparlanma sinyali veriyor.' });
+          rawScore += MODEL_WEIGHTS.emaSoft;
+          rationales.push({ type: 'bull', text: 'Fiyat EMA 20 (' + formatPrice(ema20) + ') üzerinde ancak EMA 50 ile tam hizalı değil (+' + MODEL_WEIGHTS.emaSoft + ' puan).' });
         } else {
-          score -= 12;
-          rationales.push({ type: 'bear', text: 'Fiyat EMA 20 (' + formatPrice(ema20) + ') altında zayıf seyrediyor.' });
+          rawScore -= MODEL_WEIGHTS.emaSoft;
+          rationales.push({ type: 'bear', text: 'Fiyat EMA 20 (' + formatPrice(ema20) + ') altında; zayıf görünüm (-' + MODEL_WEIGHTS.emaSoft + ' puan).' });
         }
 
-        if (rsi < 32) {
-          score += 24;
-          rationales.push({ type: 'bull', text: 'RSI (' + rsi.toFixed(1) + ') aşırı satım bölgesinde; yukarı yönlü tepki alımı potansiyeli yüksek.' });
-        } else if (rsi > 72) {
-          score -= 24;
-          rationales.push({ type: 'bear', text: 'RSI (' + rsi.toFixed(1) + ') aşırı alım bölgesinde; kâr satışı ve düzeltme riski artmış durumda.' });
-        } else if (rsi >= 52 && rsi <= 68) {
-          score += 12;
-          rationales.push({ type: 'bull', text: 'RSI (' + rsi.toFixed(1) + ') sağlıklı alıcı momentumunu destekliyor.' });
-        } else if (rsi >= 35 && rsi < 48) {
-          score -= 10;
-          rationales.push({ type: 'bear', text: 'RSI (' + rsi.toFixed(1) + ') 50 eşiğinin altında satıcı kontrolüne işaret ediyor.' });
+        if (adx >= 25) {
+          if (plusDI > minusDI) {
+            rawScore += MODEL_WEIGHTS.adxTrend;
+            rationales.push({ type: 'bull', text: 'ADX (' + adx.toFixed(1) + ') güçlü trendi doğruluyor ve +DI (' + plusDI.toFixed(1) + ') > -DI (' + minusDI.toFixed(1) + ') (+' + MODEL_WEIGHTS.adxTrend + ' puan).' });
+          } else {
+            rawScore -= MODEL_WEIGHTS.adxTrend;
+            rationales.push({ type: 'bear', text: 'ADX (' + adx.toFixed(1) + ') güçlü trendi doğruluyor ve -DI (' + minusDI.toFixed(1) + ') > +DI (' + plusDI.toFixed(1) + ') (-' + MODEL_WEIGHTS.adxTrend + ' puan).' });
+          }
+        } else if (isChoppyMarket) {
+          rationales.push({ type: 'neutral', text: 'ADX (' + adx.toFixed(1) + ') 20 altında: piyasa yatay/sıkışma modunda, yön sinyalleri sönümleniyor.' });
+        } else {
+          rationales.push({ type: 'neutral', text: 'ADX (' + adx.toFixed(1) + ') orta bantta (20–25); trend henüz tam olgunlaşmamış.' });
+        }
+
+        if (rsi < 30) {
+          rawScore += MODEL_WEIGHTS.rsiExtreme;
+          rationales.push({ type: 'bull', text: 'RSI (' + rsi.toFixed(1) + ') 30 altında aşırı satım bölgesinde; tepki alımı olasılığı artıyor (+' + MODEL_WEIGHTS.rsiExtreme + ' puan).' });
+        } else if (rsi > 70) {
+          rawScore -= MODEL_WEIGHTS.rsiExtreme;
+          rationales.push({ type: 'bear', text: 'RSI (' + rsi.toFixed(1) + ') 70 üzerinde aşırı alım bölgesinde; düzeltme riski yükseliyor (-' + MODEL_WEIGHTS.rsiExtreme + ' puan).' });
+        } else if (rsi >= 53 && rsi <= 68) {
+          rawScore += MODEL_WEIGHTS.rsiMomentum;
+          rationales.push({ type: 'bull', text: 'RSI (' + rsi.toFixed(1) + ') pozitif momentum bandında (+' + MODEL_WEIGHTS.rsiMomentum + ' puan).' });
+        } else if (rsi >= 32 && rsi <= 47) {
+          rawScore -= MODEL_WEIGHTS.rsiMomentum;
+          rationales.push({ type: 'bear', text: 'RSI (' + rsi.toFixed(1) + ') negatif momentum bandında (-' + MODEL_WEIGHTS.rsiMomentum + ' puan).' });
         }
 
         if (macdHist > 0 && macdHist >= prevMacdHist) {
-          score += 18;
-          rationales.push({ type: 'bull', text: 'MACD histogramı pozitif bölgede genişliyor; yukarı momentum güçleniyor.' });
+          rawScore += MODEL_WEIGHTS.macdMomentum;
+          rationales.push({ type: 'bull', text: 'MACD histogramı artıyor; yukarı ivme destekleniyor (+' + MODEL_WEIGHTS.macdMomentum + ' puan).' });
         } else if (macdHist < 0 && macdHist <= prevMacdHist) {
-          score -= 18;
-          rationales.push({ type: 'bear', text: 'MACD histogramı negatif bölgede derinleşiyor; aşağı baskı sürüyor.' });
+          rawScore -= MODEL_WEIGHTS.macdMomentum;
+          rationales.push({ type: 'bear', text: 'MACD histogramı azalıyor; aşağı ivme sürüyor (-' + MODEL_WEIGHTS.macdMomentum + ' puan).' });
         }
 
-        if (volRatio >= 1.8) {
+        if (volRatio >= 2.0) {
           if (isBullishCandle) {
-            score += 20;
-            rationales.push({ type: 'bull', text: 'Olağan dışı yüksek hacim (' + volRatio.toFixed(2) + 'x) yeşil mumla geldi; alıcı kırılımı teyit ediliyor.' });
+            rawScore += MODEL_WEIGHTS.volumeSpike;
+            rationales.push({ type: 'bull', text: 'Hacim ortalamanın ' + volRatio.toFixed(2) + ' katı ve mum alıcılı kapandı (+' + MODEL_WEIGHTS.volumeSpike + ' puan).' });
           } else {
-            score -= 20;
-            rationales.push({ type: 'bear', text: 'Yüksek hacimli (' + volRatio.toFixed(2) + 'x) satış mumu oluştu; dağılım/kırılım baskısı güçlü.' });
+            rawScore -= MODEL_WEIGHTS.volumeSpike;
+            rationales.push({ type: 'bear', text: 'Hacim ortalamanın ' + volRatio.toFixed(2) + ' katı ve mum satıcılı kapandı (-' + MODEL_WEIGHTS.volumeSpike + ' puan).' });
           }
         }
 
-        if (probUp >= 0.57) {
-          score += 16;
-          rationales.push({ type: 'bull', text: 'Binom ağacı simülasyonu ' + nSteps + ' adımda %' + (probUp * 100).toFixed(1) + ' yükseliş olasılığı hesaplıyor.' });
-        } else if (probDown >= 0.57) {
-          score -= 16;
-          rationales.push({ type: 'bear', text: 'Binom ağacı simülasyonu ' + nSteps + ' adımda %' + (probDown * 100).toFixed(1) + ' düşüş olasılığına işaret ediyor.' });
-        } else {
-          rationales.push({ type: 'neutral', text: 'Binom olasılık dağılımı dengeli (%' + (probUp * 100).toFixed(1) + ' Up / %' + (probDown * 100).toFixed(1) + ' Down).' });
+        if (probUp >= 0.58) {
+          rawScore += MODEL_WEIGHTS.binomialBias;
+          rationales.push({ type: 'bull', text: tfCfg.label + ' kalibrasyonlu binom ağacında ' + nSteps + ' adımda %' + (probUp * 100).toFixed(1) + ' yükseliş olasılığı (+' + MODEL_WEIGHTS.binomialBias + ' puan).' });
+        } else if (probDown >= 0.58) {
+          rawScore -= MODEL_WEIGHTS.binomialBias;
+          rationales.push({ type: 'bear', text: tfCfg.label + ' kalibrasyonlu binom ağacında ' + nSteps + ' adımda %' + (probDown * 100).toFixed(1) + ' düşüş olasılığı (-' + MODEL_WEIGHTS.binomialBias + ' puan).' });
         }
+
+        // Yatay piyasa rejimi uygulandığında net skor törpülenir
+        const effectiveScore = isChoppyMarket ? rawScore * MODEL_WEIGHTS.chopPenaltyFactor : rawScore;
 
         const atr = calculateATR(candles, 14);
         let direction = 'NEUTRAL';
         let headline = 'BEKLE / NÖTR (KARARSIZ)';
-        let subtext = 'Sinyaller birbirini dengeliyor; net kırılım gelene kadar beklemek daha güvenli.';
+        let subtext = isChoppyMarket
+          ? 'ADX düşük olduğu için yatay piyasa filtresi devrede; kırılım netleşene kadar işlem dışı kalmak daha sağlıklı.'
+          : 'Net yön puanı karar eşiğinin altında; teyit gelene kadar beklemek daha güvenli.';
         let entry = currentPrice;
-        let sl = currentPrice - atr * 1.5;
-        let tp1 = currentPrice + atr * 2.0;
-        let tp2 = currentPrice + atr * 3.5;
+        let sl = currentPrice - atr * tfCfg.slMult;
+        let tp1 = currentPrice + atr * tfCfg.tp1Mult;
+        let tp2 = currentPrice + atr * tfCfg.tp2Mult;
 
-        if (score >= 18) {
+        if (effectiveScore >= MODEL_WEIGHTS.decisionThreshold) {
           direction = 'LONG';
           headline = 'LONG MANTIKLI (ALIM YÖNLÜ)';
-          subtext = 'Trend, momentum ve hacim verileri yukarı yönlü pozisyon açılışını destekliyor.';
-          sl = currentPrice - atr * 1.5;
-          tp1 = currentPrice + atr * 2.2;
-          tp2 = currentPrice + atr * 3.8;
-        } else if (score <= -18) {
+          subtext = 'Trend, momentum ve kalibre binom sinyalleri (' + tfCfg.label + ') yukarı yönlü pozisyonu destekliyor.';
+          sl = currentPrice - atr * tfCfg.slMult;
+          tp1 = currentPrice + atr * tfCfg.tp1Mult;
+          tp2 = currentPrice + atr * tfCfg.tp2Mult;
+        } else if (effectiveScore <= -MODEL_WEIGHTS.decisionThreshold) {
           direction = 'SHORT';
           headline = 'SHORT MANTIKLI (SATIŞ YÖNLÜ)';
-          subtext = 'Direnç baskısı ve negatif momentum kısa (short) pozisyon lehine çalışıyor.';
-          sl = currentPrice + atr * 1.5;
-          tp1 = currentPrice - atr * 2.2;
-          tp2 = currentPrice - atr * 3.8;
+          subtext = 'Satış baskısı ve negatif momentum (' + tfCfg.label + ') kısa (short) pozisyon lehine çalışıyor.';
+          sl = currentPrice + atr * tfCfg.slMult;
+          tp1 = currentPrice - atr * tfCfg.tp1Mult;
+          tp2 = currentPrice - atr * tfCfg.tp2Mult;
         }
 
-        const confidence = Math.min(96, Math.max(35, Math.round(45 + Math.abs(score) * 0.55)));
+        const confidence = Math.min(95, Math.max(32, Math.round(42 + Math.abs(effectiveScore) * 0.62)));
         const riskDist = Math.abs(entry - sl);
         const rewardDist = Math.abs(tp1 - entry);
         const rrRatio = riskDist > 0 ? (rewardDist / riskDist).toFixed(2) : '1.50';
@@ -845,16 +971,24 @@
           direction: direction,
           headline: headline,
           subtext: subtext,
+          regimeLabel: regimeLabel,
+          isChoppyMarket: isChoppyMarket,
           confidence: confidence,
-          score: score,
+          rawScore: rawScore,
+          effectiveScore: effectiveScore,
           currentPrice: currentPrice,
           ema20: ema20,
           ema50: ema50,
           ema20Arr: ema20Arr,
           ema50Arr: ema50Arr,
           rsi: rsi,
+          adx: adx,
+          plusDI: plusDI,
+          minusDI: minusDI,
           macdHist: macdHist,
           volRatio: volRatio,
+          sigma: sigma,
+          horizonText: tfCfg.horizonText,
           u: u,
           d: d,
           p: p,
@@ -878,9 +1012,20 @@
           ? state.symbol.slice(0, -4) + '/USDT'
           : state.symbol;
 
-        const tfLabels = { '15m': '15D', '1h': '1S', '4h': '4S', '1d': '1G' };
+        const tfCfg = TF_CALIBRATION[state.timeframe] || TF_CALIBRATION['4h'];
         document.getElementById('activePairTitle').textContent = pairFormatted;
-        document.getElementById('activeTimeframeBadge').textContent = tfLabels[state.timeframe] || state.timeframe;
+        document.getElementById('activeTimeframeBadge').textContent = tfCfg.label;
+
+        const regimeBadge = document.getElementById('marketRegimeBadge');
+        regimeBadge.textContent = a.regimeLabel;
+        if (a.isChoppyMarket) {
+          regimeBadge.className = 'px-2.5 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/40 text-[11px] font-bold text-amber-300';
+        } else if (a.adx >= 25) {
+          regimeBadge.className = 'px-2.5 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-[11px] font-bold text-cyan-300';
+        } else {
+          regimeBadge.className = 'px-2.5 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-300';
+        }
+
         document.getElementById('livePriceDisplay').textContent = '$' + formatPrice(a.currentPrice);
 
         const chg = state.ticker24h.priceChangePercent;
@@ -928,6 +1073,8 @@
         });
 
         document.getElementById('binomStepsLabel').textContent = a.nSteps;
+        document.getElementById('binomHorizonLabel').textContent = a.horizonText;
+        document.getElementById('binomSigmaLabel').textContent = (a.sigma * 100).toFixed(2) + '%';
         document.getElementById('probUpText').textContent = '%' + (a.probUp * 100).toFixed(1);
         document.getElementById('probDownText').textContent = '%' + (a.probDown * 100).toFixed(1);
         document.getElementById('probUpBar').style.width = (a.probUp * 100).toFixed(1) + '%';
@@ -935,6 +1082,20 @@
         document.getElementById('paramU').textContent = a.u.toFixed(4);
         document.getElementById('paramD').textContent = a.d.toFixed(4);
         document.getElementById('paramP').textContent = '%' + (a.p * 100).toFixed(1);
+
+        document.getElementById('adxValue').textContent = a.adx.toFixed(1);
+        document.getElementById('diSpreadText').textContent = '+DI: ' + a.plusDI.toFixed(1) + ' / -DI: ' + a.minusDI.toFixed(1);
+        const adxBadge = document.getElementById('adxBadge');
+        if (a.adx >= 25) {
+          adxBadge.textContent = 'TREND VAR';
+          adxBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+        } else if (a.adx < 20) {
+          adxBadge.textContent = 'YATAY';
+          adxBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300';
+        } else {
+          adxBadge.textContent = 'ORTA';
+          adxBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300';
+        }
 
         document.getElementById('rsiValue').textContent = a.rsi.toFixed(1);
         document.getElementById('rsiBar').style.width = Math.min(100, Math.max(0, a.rsi)) + '%';
@@ -950,19 +1111,6 @@
           rsiBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300';
         }
 
-        document.getElementById('volRatioValue').textContent = a.volRatio.toFixed(2) + 'x';
-        const volBadge = document.getElementById('volBadge');
-        if (a.volRatio >= 2.2) {
-          volBadge.textContent = 'KIRILIM (CLIMACTIC)';
-          volBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300';
-        } else if (a.volRatio >= 1.4) {
-          volBadge.textContent = 'YÜKSEK HACİM';
-          volBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300';
-        } else {
-          volBadge.textContent = 'NORMAL';
-          volBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300';
-        }
-
         document.getElementById('ema20Text').textContent = formatPrice(a.ema20);
         document.getElementById('ema50Text').textContent = formatPrice(a.ema50);
         const emaBadge = document.getElementById('emaBadge');
@@ -974,14 +1122,15 @@
           emaBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300';
         }
 
+        document.getElementById('volRatioValue').textContent = a.volRatio.toFixed(2) + 'x';
         document.getElementById('macdHistValue').textContent = (a.macdHist >= 0 ? '+' : '') + a.macdHist.toFixed(4);
-        const macdBadge = document.getElementById('macdBadge');
-        if (a.macdHist >= 0) {
-          macdBadge.textContent = 'POZİTİF';
-          macdBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+        const volBadge = document.getElementById('volBadge');
+        if (a.volRatio >= 2.0) {
+          volBadge.textContent = 'YÜKSEK HACİM';
+          volBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300';
         } else {
-          macdBadge.textContent = 'NEGATİF';
-          macdBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300';
+          volBadge.textContent = 'NORMAL';
+          volBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300';
         }
 
         updateRiskCalculator();
